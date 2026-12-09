@@ -1281,11 +1281,11 @@ function scoreboardHTML(){if(inDemo()&&false)return"";const comp=(DATA&&DATA.sen
   const nxt=RACES.filter(r=>r.close&&r.close.getTime()>deskNow()).sort((a,b)=>a.close-b.close)[0];
   const tile=(k,lab,big,sub,stt,tab)=>`<button class="sb-t" data-tab="${tab}"><span class="sb-k">${k}</span><b class="sb-v">${big}</b><span class="sb-s">${sub}</span><span class="sb-st ${stt[1]}">${stt[0]}</span></button>`;
   const M=(DATA&&DATA.snap&&DATA.snap.meta)||{};const fin=sT===0&&gT===0&&!!M.houseTally;
-  if(fin){const ht=M.houseTally,st2=M.senateTally||{d:sD,r:sR},ne=M.nextEvent;const left=435-ht.d-ht.r;
-    return `<section class="sb">${tile("Senate","",`<span class="pd">${st2.d}</span> · <span class="pr">${st2.r}</span>`,"D · R · final results",["Democratic control","pd"],"senate")}
-     ${tile("House","",`<span class="pd">${ht.d}</span> · <span class="pr">${ht.r}</span>`,`D · R · AP count${left>0?` · ${left} in runoffs`:""}`,["Democratic control","pd"],"house")}
-     ${tile("Governors","",`<span class="pd">${gD}</span> · <span class="pr">${gR}</span>`,"D · R · final results",["Democratic majority","pd"],"gov")}
-     <div class="sb-t sb-n"><span class="sb-k">${ne?"Next on the calendar":"Final results"}</span><b class="sb-v">${ne?esc(ne.date):"All races called"}</b><span class="sb-s">${ne?esc(ne.label):""}</span></div></section>`}
+  if(fin){const ht=M.houseTally,st2=M.senateTally||{d:sD,r:sR};const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Phoenix"});const ne=(M.events||[]).filter(x=>x.date>=today).sort((a,b)=>a.date<b.date?-1:1)[0]||null;const left=435-ht.d-ht.r;
+    return `<section class="sb">${tile("Senate","",`<span class="pd">${st2.d}</span> · <span class="pr">${st2.r}</span>`,"D · R · Final Results",["Democratic Control","pd"],"senate")}
+     ${tile("House","",`<span class="pd">${ht.d}</span> · <span class="pr">${ht.r}</span>`,`D · R · AP Count${left>0?` · ${left} in Runoffs`:""}`,["Democratic Control","pd"],"house")}
+     ${tile("Governors","",`<span class="pd">${gD}</span> · <span class="pr">${gR}</span>`,"D · R · Final Results",["Democratic Majority","pd"],"gov")}
+     <div class="sb-t sb-n"><span class="sb-k">${ne?"Next on the calendar":"Final results"}</span><b class="sb-v">${ne?esc(ne.when):"All races called"}</b><span class="sb-s">${ne?esc(ne.label):""}</span></div></section>`}
   return `<section class="sb">${tile("Senate","",`<span class="pd">${sD}</span> · <span class="tu">${sT}</span> · <span class="pr">${sR}</span>`,"D · toss-up · R · 51 for control",S,"senate")}
    ${tile("House","",hM!=null?`<span class="${hM>=218?"pd":"pr"}">D ${hM}</span>`:"—",P?`projected · range ${Math.round(P.lo)}–${Math.round(P.hi)} · 218 for control`:"",H,"house")}
    ${tile("Governors","",`<span class="pd">${gD}</span> · <span class="tu">${gT}</span> · <span class="pr">${gR}</span>`,"D · toss-up · R · 26 for a majority",G,"gov")}
