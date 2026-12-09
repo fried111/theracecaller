@@ -1789,10 +1789,10 @@ function legSumHTML(){const s=DATA&&DATA.snap&&DATA.snap.legSummary;if(!s||!s.ro
   const tr=(lab,b,a,sub)=>`<tr${sub?' class="sub"':""}><th scope="row">${lab}</th><td>${b}</td><td><b>${a}</b></td><td>${ch(b,a)}</td></tr>`;
   const rows=s.rows.map(r=>tr(esc(r.label),r.before,r.after)+(r.before>2?`<tr class="sub"><th scope="row">Senates ${r.sen[0]} → ${r.sen[1]} · Houses ${r.hou[0]} → ${r.hou[1]}</th><td></td><td></td><td></td></tr>`:"")).join("");
   const tri=s.tri.map(t=>tr(esc(t.label),t.before,t.after)).join("");
-  return `<div class="legsum"><h4>How many legislative chambers each party controls</h4>
+  return `<div class="legsum"><h4>How Many Legislative Chambers Each Party Controls</h4>
    <p class="note">There are 99 chambers: every state has a Senate and a House except Nebraska, which has one.</p>
    <table><thead><tr><th></th><th>Before Nov. 3</th><th>After Nov. 3</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
-   <h4>States where one party holds the governor's office and both chambers</h4>
+   <h4>States Where One Party Holds the Governor's Office and Both Chambers</h4>
    <table><thead><tr><th></th><th>Before Nov. 3</th><th>After Nov. 3</th><th>Change</th></tr></thead><tbody>${tri}</tbody></table>
    <p class="note">Twelve chambers changed hands, all to Democrats: both chambers in Arizona, New Hampshire and Wisconsin; the Georgia, Michigan, Minnesota, North Carolina and Texas Houses; and the Pennsylvania Senate. New Democratic trifectas: ${s.newDTrifectas.join(", ")}.</p>
    <p class="note"><b>Exceptions:</b> Nebraska has a single chamber, officially nonpartisan. Alaska's House and Senate are controlled by Bipartisan Coalitions, not by either party. The Minnesota House was tied 67–67 before the election. Eleven chambers had no election this year: both chambers in Louisiana, Mississippi, New Jersey and Virginia, and the Kansas, New Mexico and South Carolina Senates. Some states call their House the Assembly (California, Nevada, New York, Wisconsin) or the House of Delegates (Maryland, Virginia, West Virginia). The trifecta count is NCSL's.</p>
