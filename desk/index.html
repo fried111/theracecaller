@@ -1133,7 +1133,7 @@ function renderBrief(){const days=Object.keys(BRIEFS).filter(k=>/^\d{8}$/.test(k
   const dl=(k,o)=>kd(k).toLocaleDateString("en-US",o||{weekday:"short",month:"short",day:"numeric"});
   const isLatest=curKey===latestKey;
   const ld=kd(latestKey);const mon=new Date(ld);mon.setDate(ld.getDate()-((ld.getDay()+6)%7));const monKey=mon.getFullYear()+String(mon.getMonth()+1).padStart(2,"0")+String(mon.getDate()).padStart(2,"0");
-  const week=days.filter(k=>k>=monKey).sort();const older=days.filter(k=>k<monKey);
+  const week=days.filter(k=>k>=monKey).sort().reverse();const older=days.filter(k=>k<monKey);
   const chips=week.map(k=>`<button class="fchip" aria-pressed="${curKey===k}" data-bday="${k}">${k===latestKey?"Today · ":""}${dl(k)}</button>`).join("");
   const arch=older.length?`<label class="br-arch"><span class="mini">Archived Briefings</span><select data-bsel aria-label="Archived Briefings"><option value="">Select a day</option>${older.map(k=>`<option value="${k}" ${curKey===k?"selected":""}>${dl(k,{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</option>`).join("")}</select></label>`:"";
   return `<div class="view"><section class="panel pad brief"><div class="br-top"><div><h2 class="sec" style="margin:0">Daily Briefing</h2>
