@@ -109,7 +109,7 @@ html{scrollbar-gutter:stable}
 @media(prefers-reduced-motion:reduce){.rp-pop{animation:none}}
 </style>
 <script>(function(){var K="rcReport26",d=document.getElementById("rpPop");if(!d)return;var seen=null;try{seen=localStorage.getItem(K)}catch(e){}
-if(seen||/[?&]nopop/.test(location.search))return;d.hidden=false;var last=document.activeElement;var go=d.querySelector(".rp-go");if(go)go.focus();
+if(/[?&]nopop/.test(location.search))return;d.hidden=false;var last=document.activeElement;var go=d.querySelector(".rp-go");if(go)go.focus();
 function close(){d.hidden=true;try{localStorage.setItem(K,"1")}catch(e){}if(last&&last.focus)last.focus()}
 d.addEventListener("click",function(e){if(e.target===d||e.target.hasAttribute("data-close"))close()});
 d.querySelectorAll("a").forEach(function(a){a.addEventListener("click",function(){try{localStorage.setItem(K,"1")}catch(e){}})});
