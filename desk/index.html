@@ -423,7 +423,7 @@ select{border:1px solid var(--line);background:var(--panel);border-radius:var(--
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kv>div{display:grid;gap:2px}.kv span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .kv b{font-family:var(--f-display);font-weight:700;font-size:24px}
-.cmap svg{max-height:620px}
+.cmap svg{max-height:620px}.cst-sel{font:inherit;font-weight:600;padding:7px 10px;border:1px solid var(--line,#d8dde5);border-radius:10px;background:var(--panel);color:var(--ink);min-width:200px}
 .cty{stroke:var(--panel);stroke-width:.5;cursor:pointer}
 .cty:hover,.cty:focus-visible,.cty.sel{stroke:var(--ink);stroke-width:1.6;outline:none}
 .cmap .outline{fill:none;stroke:var(--ink);stroke-width:1;opacity:.5;pointer-events:none}
@@ -800,10 +800,14 @@ document.addEventListener("click",e=>{const m=e.target.closest("[data-evmode]");
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-evstate]")){e.preventDefault();openEarlyState(e.target.dataset.evstate)}});
 
 /* ---------- county view ---------- */
-let CTY_LIVE={};const CTY=()=>(DATA&&DATA.counties)||{};
+let CTY_LIVE={},CTY_X={},CTY_FINAL=null;const CTY_LOAD={};const CTY=()=>Object.assign({},(DATA&&DATA.counties)||{},CTY_X);
+const CTY_ALL=["AL","AR","AZ","CA","CO","CT","DE","FL","GA","HI","IA","ID","IL","KS","KY","LA","MA","MD","ME","MI","MN","MS","MT","NC","NE","NH","NJ","NM","NV","NY","OH","OK","OR","PA","RI","SC","SD","TN","TX","VA","VT","WI","WV","WY"];
+function ctyEnsure(st){if(CTY()[st]||CTY_LOAD[st])return;CTY_LOAD[st]=1;fetch("counties/"+st+".json?v=1").then(r=>r.json()).then(j=>{CTY_X[st]=j;if(UI.tab==="counties")render(false)}).catch(()=>{CTY_LOAD[st]=0})}
+document.addEventListener("change",e=>{const t=e.target.closest&&e.target.closest("[data-cstsel]");if(!t)return;UI.cSt=t.value;UI.cRace=null;render(false)});
+function ctyFinalEnsure(){if(CTY_FINAL||CTY_LOAD._f)return;CTY_LOAD._f=1;fetch("counties/final.json?v=1").then(r=>r.json()).then(j=>{if(j&&j.cycle===String((DATA&&DATA.generated)||"").slice(-4)){CTY_FINAL=j;if(UI.tab==="counties")render(false)}}).catch(()=>{CTY_LOAD._f=0})}
 const DEMO_CTY={"gov-AZ":{"04013":{dv:820400,rv:779300,pctIn:58},"04019":{dv:262100,rv:178800,pctIn:61},"04021":{dv:61200,rv:96800,pctIn:52},"04025":{dv:37800,rv:91400,pctIn:66}},
  "gov-GA":{"13121":{dv:331200,rv:98400,pctIn:94},"13135":{dv:236400,rv:158900,pctIn:97},"13067":{dv:229800,rv:166500,pctIn:96},"13089":{dv:268300,rv:55200,pctIn:93},"13057":{dv:51600,rv:118700,pctIn:98},"13113":{dv:39400,rv:40100,pctIn:99}}};
-function ctyLive(raceId){return (inDemo()?DEMO_CTY:CTY_LIVE)[raceId]||{}}
+function ctyLive(raceId){if(inDemo())return DEMO_CTY[raceId]||{};return (CTY_FINAL&&CTY_FINAL[raceId])||CTY_LIVE[raceId]||{}}
 function stateRaces(st){return RACES.filter(r=>r.state===st&&(r.office==="senate"||r.office==="gov"))}
 function m2(dv,rv){dv=+dv||0;rv=+rv||0;const t=dv+rv;return t?(dv-rv)/t*100:null}
 function marginLbl(m){if(m==null||isNaN(m))return"—";const a=Math.abs(m);return a<0.05?"Even":(m>0?"D+":"R+")+a.toFixed(1)}
@@ -814,11 +818,12 @@ function countyStats(st,raceId){const G=CTY()[st];if(!G)return null;const L=ctyL
   Object.entries(G.counties).forEach(([f,c])=>{const l=L[f];if(!l||!c.tv)return;const lm=m2(l.dv,l.rv);if(lm==null)return;dv+=+l.dv||0;rv+=+l.rv||0;rep++;
     const cm=m2(c.dv,c.rv);if(l.pctIn>=20){wSwing+=(lm-cm)*c.tv;w+=c.tv}const counted=(+l.dv||0)+(+l.rv||0)+(+l.ov||0);if(l.pctIn>0&&l.pctIn<100)expLeft+=counted*(100/l.pctIn-1)});
   const swing=w?wSwing/w:null;return{ms,swing,proj:swing!=null?ms+swing:null,rep,n:Object.keys(G.counties).length,dv,rv,expLeft,cov:w/p.tv*100}}
-function renderCounties(){const states=Object.keys(CTY());if(!states.length)return'<div class="empty">County data unavailable.</div>';
-  const core=states.filter(s=>CTY()[s].core),more=states.filter(s=>!CTY()[s].core);
-  const st=UI.cSt&&CTY()[UI.cSt]?UI.cSt:core[0];const G=CTY()[st];const races=stateRaces(st).sort((a,b)=>Math.abs(SCORE[consOf(a)]??9)-Math.abs(SCORE[consOf(b)]??9));
+function renderCounties(){ctyFinalEnsure();const ALL=[...new Set(Object.keys(CTY()).concat(CTY_ALL))].filter(s=>NAMES[s]).sort((a,b)=>NAMES[a]<NAMES[b]?-1:1);
+  const st=UI.cSt&&ALL.includes(UI.cSt)?UI.cSt:(ALL.includes("AZ")?"AZ":ALL[0]);const G=CTY()[st];
+  const stSel=`<section class="panel pad"><div class="frow" style="margin-bottom:0;align-items:center"><label class="fl" for="cstSel">State</label><select id="cstSel" class="cst-sel" data-cstsel aria-label="Choose a state">${ALL.map(s=>`<option value="${s}" ${s===st?"selected":""}>${NAMES[s]}</option>`).join("")}</select></div><p class="mini" style="margin:8px 0 0">County results for every 2026 Senate and governor race. Alaska reports by legislative district, so it isn't mapped by county. In New England, town results are combined by county.</p></section>`;
+  if(!G){ctyEnsure(st);return `<div class="view">${stSel}<section class="panel pad"><p class="note">Loading ${NAMES[st]} counties…</p></section></div>`}const races=stateRaces(st).sort((a,b)=>Math.abs(SCORE[consOf(a)]??9)-Math.abs(SCORE[consOf(b)]??9));
   const race=races.find(r=>r.id===UI.cRace)||races[0];const rid=race&&race.id;const L=ctyLive(rid);const hasLive=Object.keys(L).length>0;
-  const RMr=RM()[rid];const mode0=UI.cMode&&!(UI.cMode!=="2024"&&!hasLive)?UI.cMode:(hasLive?(RMr?"rm":"swing"):"2024");const mode=mode0==="rm"&&!RMr?"swing":mode0;
+  const RMr=RM()[rid];const done=hasLive&&Object.values(L).every(x=>(+x.pctIn||0)>=100);const yr=String((DATA&&DATA.generated)||"").slice(-4);const mode0=UI.cMode&&!(UI.cMode!=="2024"&&!hasLive)?UI.cMode:(hasLive?(done?"live":(RMr?"rm":"swing")):"2024");const mode=mode0==="rm"&&!RMr?"swing":mode0;
   const p=G.pres2024,ms=m2(p.dv,p.rv);const S=countyStats(st,rid);
   const col=f=>{const c=G.counties[f],l=L[f];if(mode==="2024")return divColor(c.m);if(!l)return["var(--soft)","var(--muted)"];const lm=m2(l.dv,l.rv);
     if(mode==="live")return divColor(lm);if(mode==="in"){const v=+l.pctIn||0;return v>=95?["var(--pace-4)","#fff"]:v>=70?["var(--pace-3)","#fff"]:v>=40?["var(--pace-2)","var(--ink)"]:["var(--pace-1)","var(--ink)"]}
@@ -828,7 +833,7 @@ function renderCounties(){const states=Object.keys(CTY());if(!states.length)retu
   const paths=Object.entries(G.counties).map(([f,c])=>{const k=col(f);return `<path class="cty ${UI.cFips===f?"sel":""}" d="${c.d}" style="fill:${k[0]}" data-cty="${f}" tabindex="0" role="button" aria-label="${esc(c.n||"")} County"><title>${esc(c.n||"")} · ${c.tv?(c.tv/p.tv*100).toFixed(1):"?"}% of state vote · 2024 ${marginLbl(c.m)}</title></path>`}).join("");
   const marks=(G.dots||G.bell).map(f=>{const c=G.counties[f];return c?`<circle cx="${c.c[0]}" cy="${c.c[1]}" r="3.2" class="bmark"></circle>`:""}).join("");
   const placed=[];const names=G.bell.slice(0,4).map(f=>{const c=G.counties[f];if(!c)return"";if(placed.some(q=>Math.abs(q[0]-c.c[0])<60&&Math.abs(q[1]-c.c[1])<14))return"";placed.push(c.c);return c?`<text x="${c.c[0]}" y="${c.c[1]-6}" class="clbl">${esc(c.n)}</text>`:""}).join("");
-  const legend=mode==="2024"?'<span>2024 presidential margin</span>':mode==="live"?'<span>Live margin, counted vote</span>':mode==="in"?'<span><i style="background:var(--pace-1)"></i>Under 40% counted</span><span><i style="background:var(--pace-2)"></i>40–70%</span><span><i style="background:var(--pace-3)"></i>70–95%</span><span><i style="background:var(--pace-4)"></i>95%+</span>':mode==="rm"?`<span>Change vs the ${RMr?esc(RMr.label):""} race, county by county: blue = toward D, red = toward R (1 / 4 / 8 pt steps)</span>`:'<span>Swing vs 2024: blue = moved toward D, red = toward R (1 / 4 / 8 pt steps)</span>';
+  const legend=mode==="2024"?'<span>2024 presidential margin</span>':mode==="live"?(done?`<span>${yr} result, county margin</span>`:'<span>Live margin, counted vote</span>'):mode==="in"?'<span><i style="background:var(--pace-1)"></i>Under 40% counted</span><span><i style="background:var(--pace-2)"></i>40–70%</span><span><i style="background:var(--pace-3)"></i>70–95%</span><span><i style="background:var(--pace-4)"></i>95%+</span>':mode==="rm"?`<span>Change vs the ${RMr?esc(RMr.label):""} race, county by county: blue = toward D, red = toward R (1 / 4 / 8 pt steps)</span>`:'<span>Swing vs 2024: blue = moved toward D, red = toward R (1 / 4 / 8 pt steps)</span>';
   const l2=mode==="in"?"":`<span><i style="background:var(--dem)"></i>D</span><span><i style="background:var(--dem-3)"></i>lean D</span><span><i style="background:var(--toss-bg)"></i>close</span><span><i style="background:var(--rep-3)"></i>lean R</span><span><i style="background:var(--rep)"></i>R</span>`;
   const bt=G.bell.map(f=>{const c=G.counties[f];if(!c)return"";const l=L[f];const lm=l?m2(l.dv,l.rv):null;const rc=RMr&&RMr.c[f];const tie=rc?rc.tie:c.tie;const vs=lm!=null?lm-tie:null;
     if(RMr)return `<tr data-cty="${f}" tabindex="0"><td><b>${esc(c.n)}</b></td><td class="num">${(c.tv/p.tv*100).toFixed(1)}%</td><td class="num">${marginLbl(c.m)}</td><td class="num">${rc?marginLbl(rc.m):"—"}</td><td class="num"><b>${marginLbl(tie)}</b></td>
@@ -836,12 +841,11 @@ function renderCounties(){const states=Object.keys(CTY());if(!states.length)retu
     return `<tr data-cty="${f}" tabindex="0"><td><b>${esc(c.n)}</b></td><td class="num">${(c.tv/p.tv*100).toFixed(1)}%</td><td class="num">${marginLbl(c.m)}</td><td class="num"><b>${marginLbl(c.tie)}</b></td>
      <td class="num">${lm!=null?marginLbl(lm):"—"}${l?`<span class="mini">${Math.round(l.pctIn||0)}% in</span>`:""}</td><td class="num">${vs!=null?`<span class="${vs>=0?"pd":"pr"}">${vs>=0?"D":"R"} ahead of pace by ${Math.abs(vs).toFixed(1)}</span>`:"—"}</td></tr>`}).join("");
   return `<div class="view">
-   <section class="panel pad"><div class="frow" style="margin-bottom:8px"><span class="fl">State</span>${core.map(s=>`<button class="fchip" aria-pressed="${s===st}" data-cst="${s}">${NAMES[s]}</button>`).join("")}</div>
-    ${more.length?`<div class="frow"><span class="fl">More</span>${more.map(s=>`<button class="fchip" aria-pressed="${s===st}" data-cst="${s}">${NAMES[s]}</button>`).join("")}</div>`:""}<p class="mini" style="margin:8px 0 0">County maps cover these battleground states. Florida, Pennsylvania, Minnesota and Nebraska aren't mapped by county tonight; their statewide results are on the Senate and Governors tabs.</p></section>
+   ${stSel}
    <div class="office"><section class="panel pad">
      <div class="maphead"><div><h2 class="sec" style="margin:0">${NAMES[st]} by county</h2><p class="note" style="margin:2px 0 0">${Object.keys(G.counties).length} counties · 2024: ${marginLbl(ms)} for president · dots mark bellwethers</p></div>
       <div class="mapctl">${races.length>1?`<div class="mode-sw">${races.map(r=>`<button aria-pressed="${r.id===rid}" data-crace="${r.id}">${r.office==="senate"?"Senate":"Governor"}</button>`).join("")}</div>`:""}
-      <div class="mode-sw">${[["2024","2024"],["live","Live"],["swing","Swing"]].concat(RMr?[["rm",`vs ${lastName(RMr.cand)} '24`]]:[]).concat([["in","% counted"]]).map(([k,lb])=>`<button aria-pressed="${mode===k}" data-cmode="${k}" ${k!=="2024"&&!hasLive?"disabled":""}>${lb}</button>`).join("")}</div></div></div>
+      <div class="mode-sw">${[["2024","2024"],["live",done?yr+" Result":"Live"],["swing","Swing"]].concat(RMr?[["rm",`vs ${lastName(RMr.cand)} '24`]]:[]).concat([["in","% counted"]]).map(([k,lb])=>`<button aria-pressed="${mode===k}" data-cmode="${k}" ${k!=="2024"&&!hasLive?"disabled":""}>${lb}</button>`).join("")}</div></div></div>
      <div class="usmap cmap"><svg viewBox="0 0 ${G.w} ${G.h}" role="group" aria-label="${NAMES[st]} counties">${paths}<path class="mesh" d="${G.mesh}"></path><path class="outline" d="${G.outline}"></path>${marks}${names}</svg></div>
      <div class="legend">${legend}${l2}</div>
      ${!hasLive?'<p class="note" style="margin:8px 0 0">Live county results fill in on election night. Until then the map shows 2024.</p>':""}</section>
